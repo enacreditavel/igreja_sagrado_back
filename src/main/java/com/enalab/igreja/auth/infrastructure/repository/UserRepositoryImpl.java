@@ -68,6 +68,16 @@ class UserRepositoryImpl implements UserRepository {
     }
 
     @Override
+    public void updateAddress(UserId id, String address) {
+        users.getReferenceById(id.id()).changeAddress(address);
+    }
+
+    @Override
+    public void updateContact(UserId id, com.enalab.igreja.auth.domain.RegistrationChannel channel, String destination) {
+        users.getReferenceById(id.id()).changeContact(channel, destination);
+    }
+
+    @Override
     public List<User> findAll() {
         return users.findAllByDeletedAtIsNull(Sort.by("username")).stream().map(UserEntity::toDomain).toList();
     }

@@ -114,6 +114,61 @@ class AccountVerificationRepositoryImpl implements AccountVerificationRepository
     }
 
     @Override
+    public Optional<BrazilianAddress> findAddress(UUID userId) {
+        return sql.query("SELECT * FROM account_addresses WHERE user_id = ?", (row, index) ->
+                new BrazilianAddress(row.getString("postal_code"), row.getString("street"),
+                        row.getString("house_number"), row.getString("complement"), row.getString("neighborhood"),
+                        row.getString("city"), row.getString("state")), id(userId)).stream().findFirst();
+    }
+
+    @Override
+    public void replaceAddress(UUID userId, BrazilianAddress address) {
+        sql.update("DELETE FROM account_addresses WHERE user_id = ?", id(userId));
+        saveAddress(userId, address);
+    }
+
+    @Override
+    public Optional<ContactChange> findContactChange(UUID userId, UUID changeId) {
+        return sql.query("SELECT * FROM profile_contact_changes WHERE user_id = ? AND id = ?", (row, index) ->
+                new ContactChange(changeId, userId, RegistrationChannel.valueOf(row.getString("channel")),
+                        row.getLong("password_version"), row.getString("destination"), row.getString("code_hash"),
+                        row.getString("verification_sid"), instant(row.getTimestamp("expires_at")),
+                        instant(row.getTimestamp("resend_at")), row.getInt("attempts"), row.getInt("sends")),
+                id(userId), id(changeId)).stream().findFirst();
+    }
+
+    @Override
+    public void saveContactChange(ContactChange change) {
+        deleteContactChange(change.userId(), change.channel());
+        sql.update("""
+                INSERT INTO profile_contact_changes (user_id, channel, id, password_version, destination,
+                    code_hash, verification_sid, expires_at, resend_at, attempts, sends)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, id(change.userId()), change.channel().name(), id(change.id()), change.passwordVersion(),
+                change.destination(), change.codeHash(), change.verificationSid(), time(change.expiresAt()),
+                time(change.resendAt()), change.attempts(), change.sends());
+    }
+
+    @Override
+    public void deleteContactChange(UUID userId, RegistrationChannel channel) {
+        sql.update("DELETE FROM profile_contact_changes WHERE user_id = ? AND channel = ?", id(userId), channel.name());
+    }
+
+    @Override
+    public void replaceVerifiedContact(UUID userId, RegistrationChannel channel, String destination, Instant now) {
+        sql.update("DELETE FROM account_contact_verifications WHERE user_id = ? AND channel = ?", id(userId), channel.name());
+        try {
+            sql.update("""
+                    INSERT INTO account_contact_verifications (user_id, channel, destination, verified_at)
+                    VALUES (?, ?, ?, ?)
+                    """, id(userId), channel.name(), destination, time(now));
+        } catch (DataIntegrityViolationException ex) {
+            if (DatabaseConstraints.isDuplicate(ex)) throw new RegistrationContactConflictException();
+            throw ex;
+        }
+    }
+
+    @Override
     public void deferOrganizations(UUID userId, Set<UUID> organizationIds) {
         var owner = id(userId);
         for (UUID organizationId : organizationIds.stream().sorted().toList()) {
@@ -136,6 +191,7 @@ class AccountVerificationRepositoryImpl implements AccountVerificationRepository
     @Override
     public void removePersonalData(UUID userId) {
         var owner = id(userId);
+        sql.update("DELETE FROM profile_contact_changes WHERE user_id = ?", owner);
         sql.update("DELETE FROM first_login_attempts WHERE user_id = ?", owner);
         sql.update("DELETE FROM deferred_organization_requests WHERE user_id = ?", owner);
         sql.update("DELETE FROM " + verificationTable + " WHERE user_id = ?", owner);
@@ -150,6 +206,7 @@ class AccountVerificationRepositoryImpl implements AccountVerificationRepository
 
     @Override
     public void purgeExpired(Instant now) {
+        sql.update("DELETE FROM profile_contact_changes WHERE expires_at < ?", time(now));
         sql.update("DELETE FROM first_login_attempts WHERE valid_until < ?", time(now));
         sql.update("DELETE FROM first_login_destinations WHERE locked_until < ?", time(now));
     }

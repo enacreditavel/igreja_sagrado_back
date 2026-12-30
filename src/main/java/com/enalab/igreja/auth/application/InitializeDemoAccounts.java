@@ -19,7 +19,7 @@ import java.util.UUID;
 @Service
 @Profile("first-login-local & dev-h2")
 @RequiredArgsConstructor
-class InitializeDemoAccounts {
+class InitializeDemoAccounts implements InitializeAdministrator.DemoAccounts {
     private static final UUID LITURGY = UUID.fromString("de3463be-4344-4b2c-9a06-c8680a431341");
     private static final UUID EUCHARIST = UUID.fromString("de3463be-4344-4b2c-9a06-c8680a431343");
 
@@ -28,7 +28,8 @@ class InitializeDemoAccounts {
     private final UserRepository users;
     private final PasswordEncoder passwords;
 
-    void create(UUID approver) {
+    @Override
+    public void create(UUID approver) {
         var welcome = createOrganization("Pastoral da Acolhida", Organization.Type.PASTORAL, null);
         var rosary = createOrganization("Terço dos Homens", Organization.Type.MOVEMENT, null);
         var ejc = createOrganization("EJC", Organization.Type.MOVEMENT, null);

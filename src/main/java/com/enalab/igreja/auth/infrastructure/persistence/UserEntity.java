@@ -117,6 +117,17 @@ public class UserEntity {
         this.name = name;
     }
 
+    public void changeAddress(String address) {
+        this.address = address;
+    }
+
+    public void changeContact(com.enalab.igreja.auth.domain.RegistrationChannel channel, String destination) {
+        switch (channel) {
+            case EMAIL -> email = destination;
+            case SMS -> phone = destination;
+        }
+    }
+
     public User toDomain(){
         return User.builder()
                 .userId(UserId.generate(this.id))
