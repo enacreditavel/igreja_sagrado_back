@@ -1,0 +1,45 @@
+spring:
+  config:
+    import: 'optional:file:./.env[.properties]'
+  application:
+    name: igreja-back
+  datasource:
+    url: ${IGREJA_DB_URL}
+    username: ${IGREJA_DB_USERNAME}
+    password: ${IGREJA_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: ${IGREJA_DDL_AUTO:validate}
+  mail:
+    host: ${IGREJA_SMTP_HOST:}
+    port: ${IGREJA_SMTP_PORT:587}
+    username: ${IGREJA_SMTP_USERNAME:}
+    password: ${IGREJA_SMTP_PASSWORD:}
+    properties:
+      "[mail.smtp.auth]": ${IGREJA_SMTP_AUTH:true}
+      "[mail.smtp.starttls.enable]": ${IGREJA_SMTP_STARTTLS:true}
+      "[mail.smtp.starttls.required]": ${IGREJA_SMTP_STARTTLS:true}
+      "[mail.smtp.connectiontimeout]": 4000
+      "[mail.smtp.timeout]": 4000
+      "[mail.smtp.writetimeout]": 4000
+server:
+  forward-headers-strategy: none
+igreja:
+  registration:
+    secret: ${IGREJA_REGISTRATION_SECRET:}
+    mail-from: ${IGREJA_MAIL_FROM:}
+    twilio:
+      account-sid: ${IGREJA_TWILIO_ACCOUNT_SID:}
+      auth-token: ${IGREJA_TWILIO_AUTH_TOKEN:}
+      service-sid: ${IGREJA_TWILIO_VERIFY_SERVICE_SID:}
+  frontend:
+    session-url: ${IGREJA_FRONTEND_SESSION_URL:http://localhost:5173/sessao}
+  auth:
+    jwt:
+      secret: ${IGREJA_JWT_SECRET}
+      duration: ${IGREJA_JWT_DURATION:10h}
+    admin:
+      username: ${IGREJA_ADMIN_USERNAME:}
+      password: ${IGREJA_ADMIN_PASSWORD:}
+      email: ${IGREJA_ADMIN_EMAIL:}

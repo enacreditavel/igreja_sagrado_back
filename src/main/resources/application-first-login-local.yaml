@@ -1,0 +1,23 @@
+server:
+  address: 127.0.0.1
+  port: 8081
+spring:
+  datasource:
+    url: jdbc:mysql://127.0.0.1:${IGREJA_LOCAL_DB_PORT:3306}/igreja_first_login_local
+    username: ${IGREJA_LOCAL_DB_USERNAME:${IGREJA_DB_USERNAME}}
+    password: ${IGREJA_LOCAL_DB_PASSWORD:${IGREJA_DB_PASSWORD}}
+  flyway:
+    locations: classpath:db/migration,classpath:db/local-first-login
+  jpa:
+    hibernate:
+      ddl-auto: validate
+igreja:
+  frontend:
+    session-url: http://127.0.0.1:5173/sessao
+  auth:
+    jwt:
+      secret: ${IGREJA_LOCAL_JWT_SECRET}
+    admin:
+      username: ${IGREJA_LOCAL_ADMIN_USERNAME:}
+      password: ${IGREJA_LOCAL_ADMIN_PASSWORD:}
+      email: ${IGREJA_LOCAL_ADMIN_EMAIL:}

@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: jdbc:h2:file:${IGREJA_DEV_H2_PATH};MODE=MySQL
+    username: igreja_dev
+    password: ${IGREJA_DEV_H2_PASSWORD}
+  flyway:
+    locations: classpath:db/migration,classpath:db/local-first-login,classpath:db/dev-h2
+  jpa:
+    properties:
+      hibernate.type.preferred_uuid_jdbc_type: BINARY
+  h2:
+    console:
+      enabled: false
