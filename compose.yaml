@@ -1,0 +1,62 @@
+services:
+  db:
+    image: mysql:8.4.13
+    restart: unless-stopped
+    env_file:
+      - path: ${MYSQL_ENV_FILE:?Informe o arquivo exclusivo de ambiente MySQL}
+        format: raw
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - MYSQL_PWD="$${MYSQL_PASSWORD}" mysql --protocol=TCP -h 127.0.0.1 -u "$${MYSQL_USER}" igreja --batch --execute 'SELECT 1' >/dev/null
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 10
+
+  backend:
+    image: ${BACKEND_IMAGE:-igreja/backend:local}
+    build:
+      context: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      IGREJA_DB_URL: jdbc:mysql://db:3306/igreja
+      IGREJA_FRONTEND_SESSION_URL: ${IGREJA_FRONTEND_SESSION_URL:-/sessao}
+    group_add:
+      - "${BACKEND_ENV_GID:?Informe o GID numerico do arquivo de configuracao do backend}"
+    volumes:
+      - type: bind
+        source: ${BACKEND_ENV_FILE:?Informe o arquivo Spring do backend}
+        target: /app/.env
+        read_only: true
+        bind:
+          create_host_path: false
+    mem_limit: ${BACKEND_MEMORY_LIMIT:-640m}
+
+  frontend:
+    image: ${FRONTEND_IMAGE:-igreja/frontend:local}
+    build:
+      context: ${FRONTEND_BUILD_CONTEXT:-../front}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${FRONTEND_HOST_PORT:-4173}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/auth/registration/organizations"]
+      interval: 20s
+      timeout: 5s
+      start_period: 10s
+      retries: 5
+
+volumes:
+  mysql-data:
+    external: true
+    name: ${MYSQL_VOLUME_NAME:-igreja-mysql-data}
