@@ -26,7 +26,11 @@ public class InitializeAdministrator {
             UUID.fromString("c5617aba-a8ad-42c9-bb03-66e1e15f7ca1"));
     private final UserRepository users;
     private final PasswordEncoder passwords;
-    private final ObjectProvider<InitializeDemoAccounts> demoAccounts;
+    private final ObjectProvider<DemoAccounts> demoAccounts;
+
+    interface DemoAccounts {
+        void create(UUID approver);
+    }
 
     @Transactional
     public void execute(String username, String password, String email) {

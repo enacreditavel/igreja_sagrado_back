@@ -9,6 +9,8 @@ public interface UserRepository {
     Optional<User> findById(UserId id);
     Optional<User> findForProfileUpdate(UserId id);
     Optional<User> updateName(UserId id, String name);
+    void updateAddress(UserId id, String address);
+    void updateContact(UserId id, RegistrationChannel channel, String destination);
     void replaceProfiles(User user);
     void anonymize(UserId id, Instant now);
     User changeParishRole(UserId id, ParishRole parishRole);

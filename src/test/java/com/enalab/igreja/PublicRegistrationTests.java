@@ -345,6 +345,68 @@ class PublicRegistrationTests {
                 Map.of("code", delivery.emailCodes.get("creator@example.test"))));
     }
 
+    @Test
+    void independentlyVerifiesProfileContactsAndRevokesSessionsAfterPasswordChange() throws Exception {
+        String admin = creator();
+        String ownerId = createAdminUser("profile-owner", "profile-old@example.test", "31912340001", admin, List.of());
+        createAdminUser("profile-other", "profile-other@example.test", "31912340002", admin, List.of());
+        String owner = verificationFixture("profile-owner");
+        String other = verificationFixture("profile-other");
+        String profile = "/api/auth/me/profile";
+        String changes = profile + "/contact-changes";
+        String email = "profile-new@example.test";
+        String phone = "+5531912340003";
+
+        assertError(send(changes, "POST", owner, Map.of("channel", "EMAIL", "destination", email,
+                "currentPassword", "WrongPass1")), 403, "INVALID_CREDENTIALS");
+        assertError(send(changes, "POST", owner, Map.of("channel", "EMAIL", "destination", "profile-other@example.test",
+                "currentPassword", PASSWORD)), 409, "CONTACT_UNAVAILABLE");
+        var mail = body(send(changes, "POST", owner, Map.of("channel", "EMAIL", "destination", email,
+                "currentPassword", PASSWORD)), 202).get("id").asText();
+        var sms = body(send(changes, "POST", owner, Map.of("channel", "SMS", "destination", phone,
+                "currentPassword", PASSWORD)), 202).get("id").asText();
+        assertThat(body(send(profile, "GET", owner, null), 200).get("email").asText()).isEqualTo("profile-old@example.test");
+        assertError(send(changes + "/" + mail + "/confirm", "POST", other,
+                Map.of("code", delivery.emailCodes.get(email))), 404, "NOT_FOUND");
+        assertError(send(changes + "/" + mail + "/resend", "POST", owner, null), 429, "LIMIT_REACHED");
+        database.update("UPDATE profile_contact_changes SET resend_at = ? WHERE user_id = ? AND channel = 'EMAIL'",
+                Timestamp.from(Instant.now().minusSeconds(1)), bytes(ownerId));
+        String oldCode = delivery.emailCodes.get(email);
+        body(send(changes + "/" + mail + "/resend", "POST", owner, null), 202);
+        assertError(send(changes + "/" + mail + "/confirm", "POST", owner,
+                Map.of("code", oldCode)), 409, "VERIFICATION_INVALID");
+        var mailProfile = body(send(changes + "/" + mail + "/confirm", "POST", owner,
+                Map.of("code", delivery.emailCodes.get(email))), 200);
+        assertThat(mailProfile.get("email").asText()).isEqualTo(email);
+        assertThat(mailProfile.get("phone").asText()).isEqualTo("+5531912340001");
+        database.update("UPDATE profile_contact_changes SET expires_at = ? WHERE user_id = ? AND channel = 'SMS'",
+                Timestamp.from(Instant.now().minusSeconds(1)), bytes(ownerId));
+        assertError(send(changes + "/" + sms + "/confirm", "POST", owner,
+                Map.of("code", FakeDelivery.SMS_CODE)), 410, "VERIFICATION_EXPIRED");
+        database.update("UPDATE profile_contact_changes SET expires_at = ? WHERE user_id = ? AND channel = 'SMS'",
+                Timestamp.from(Instant.now().plusSeconds(600)), bytes(ownerId));
+        var smsProfile = body(send(changes + "/" + sms + "/confirm", "POST", owner,
+                Map.of("code", FakeDelivery.SMS_CODE)), 200);
+        assertThat(smsProfile.get("phone").asText()).isEqualTo(phone);
+        assertError(send(changes + "/" + sms + "/confirm", "POST", owner,
+                Map.of("code", FakeDelivery.SMS_CODE)), 404, "NOT_FOUND");
+        var edited = body(send(profile, "PATCH", owner, Map.of("address", Map.of("postalCode", "01.234-567",
+                "street", "Rua A", "number", "S/N", "neighborhood", "Bairro", "city", "São Paulo", "state", "SP"))), 200);
+        assertThat(edited.get("structuredAddress").get("postalCode").asText()).isEqualTo("01234567");
+        String pending = body(send(changes, "POST", owner, Map.of("channel", "EMAIL",
+                "destination", "after-reset@example.test", "currentPassword", PASSWORD)), 202).get("id").asText();
+        var changed = send(profile + "/password", "PUT", owner, Map.of("currentPassword", PASSWORD,
+                "newPassword", "NovaSenhaTeste8!"));
+        assertThat(changed.statusCode()).isEqualTo(204);
+        assertThat(send(profile, "GET", owner, null).statusCode()).isEqualTo(401);
+        assertThat(send(LOGIN, "POST", null, Map.of("username", "profile-owner", "password", PASSWORD)).statusCode())
+                .isEqualTo(401);
+        String nextSession = authorization(send(LOGIN, "POST", null,
+                Map.of("username", "profile-owner", "password", "NovaSenhaTeste8!")));
+        assertError(send(changes + "/" + pending + "/confirm", "POST", nextSession,
+                Map.of("code", delivery.emailCodes.get("after-reset@example.test"))), 404, "NOT_FOUND");
+    }
+
     private String createAdminUser(String user, String email, String phone, String token, List<String> organizations)
             throws Exception {
         return body(send(USERS, "POST", token, account(user, email, phone, organizations)), 201).get("id").asText();
