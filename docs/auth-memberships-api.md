@@ -1,6 +1,19 @@
 # Contrato da API de contas, organizações e vínculos
 
-`GET /api/auth/me/profile` retorna `{username,name,email,phone,address,editableFields}` da conta autenticada. `PATCH /api/auth/me/profile` aceita `{name}` e retorna o mesmo formato. O nome é o campo editável nesta etapa. As operações não recebem ID de usuário, e contatos, cargos e permissões seguem seus próprios fluxos.
+`GET /api/auth/me/profile` retorna `{username,name,email,phone,address,structuredAddress,editableFields}` da conta autenticada. `PATCH /api/auth/me/profile` aceita `{name?,address?}`, com endereço estruturado `{postalCode,street,number,complement?,neighborhood,city,state}`. O endereço textual anterior é preservado até que o usuário salve um endereço estruturado completo. O usuário e o papel paroquial seguem o contrato da sessão.
+
+### Troca de contato e senha próprios
+
+| Método e rota | Corpo e resposta |
+| --- | --- |
+| `POST /api/auth/me/profile/contact-changes` | `{channel:"EMAIL" ou "SMS",destination,currentPassword}`. Retorna 202 com `{id,channel,expiresAt,resendAvailableAt}`. |
+| `POST /api/auth/me/profile/contact-changes/{id}/resend` | Sem corpo. Retorna o mesmo formato com 202. |
+| `POST /api/auth/me/profile/contact-changes/{id}/confirm` | `{code}`, string de seis dígitos. Retorna 200 com o perfil atualizado. |
+| `PUT /api/auth/me/profile/password` | `{currentPassword,newPassword}`. Retorna 204 e encerra as sessões anteriores. |
+
+A confirmação é separada por contato. A conta conserva o valor anterior até confirmar o novo destino. O desafio expira em dez minutos, aceita até três envios com intervalo de um minuto e até cinco códigos incorretos. O reenvio por e-mail substitui o código. O SMS segue o desafio do Twilio Verify. A confirmação usa a unicidade de contatos verificados. Uma troca de senha invalida desafios e tokens anteriores.
+
+Erros retornam `{code}`: `INVALID_INPUT` (400), `INVALID_CREDENTIALS` (403), `NOT_FOUND` (404), `CONTACT_UNAVAILABLE` ou `VERIFICATION_INVALID` (409), `VERIFICATION_EXPIRED` (410), `LIMIT_REACHED` (429) e `DELIVERY_UNAVAILABLE` (503). Cadastro e alteração continuam exigindo a configuração SMTP ou Twilio do canal escolhido e segredo de verificação válido. Configure os provedores separadamente no DEV para testar entrega real.
 
 Para solicitar vínculo após o cadastro, consulte `GET /api/v1/organizations` e envie `POST /api/v1/membership-requests` com `{organizationId}`. O vínculo solicitado aparece em `GET /api/auth/me` com seu estado. Repetir uma solicitação para a mesma organização retorna 409.
 

@@ -5,6 +5,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.env.Environment;
+import org.springframework.util.ClassUtils;
 
 import java.util.Set;
 
@@ -14,6 +15,9 @@ class LocalFirstLoginConfiguration {
     @Bean
     static BeanFactoryPostProcessor requireIsolatedFirstLogin(Environment environment) {
         return factory -> {
+            if (!ClassUtils.isPresent("org.h2.Driver", LocalFirstLoginConfiguration.class.getClassLoader())) {
+                throw new IllegalStateException("Os perfis locais exigem o artefato de desenvolvimento.");
+            }
             boolean h2Mode = environment.matchesProfiles("dev-h2");
             if (h2Mode && !environment.matchesProfiles("first-login-local")) {
                 throw new IllegalStateException("O perfil dev-h2 exige first-login-local.");

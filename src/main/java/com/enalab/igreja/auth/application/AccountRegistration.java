@@ -121,7 +121,7 @@ public class AccountRegistration {
         }
     }
 
-    private BrazilianAddress normalizeAddress(BrazilianAddress address) {
+    static BrazilianAddress normalizeAddress(BrazilianAddress address) {
         if (!validText(address.postalCode(), 10) || !validText(address.street(), 100)
                 || !validText(address.number(), 15) || !validText(address.neighborhood(), 80)
                 || !validText(address.city(), 80) || !validText(address.state(), 2)
@@ -135,7 +135,7 @@ public class AccountRegistration {
         }
     }
 
-    private boolean validText(String value, int max) {
+    private static boolean validText(String value, int max) {
         return value != null && !value.isBlank() && value.length() <= max;
     }
 

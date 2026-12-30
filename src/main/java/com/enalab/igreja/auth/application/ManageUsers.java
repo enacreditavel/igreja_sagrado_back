@@ -27,24 +27,6 @@ public class ManageUsers {
     private final ManageMemberships memberships;
 
     @Transactional(readOnly = true)
-    public OwnProfile ownProfile(UserId id) {
-        return users.findById(id).map(OwnProfile::from).orElseThrow(UserNotFoundException::new);
-    }
-
-    @Transactional
-    public OwnProfile updateOwnName(UserId id, String name) {
-        return users.updateName(id, name.strip()).map(OwnProfile::from).orElseThrow(UserNotFoundException::new);
-    }
-
-    public record OwnProfile(String username, String name, String email, String phone, String address,
-                             List<String> editableFields) {
-        static OwnProfile from(User user) {
-            return new OwnProfile(user.getUsername(), user.getName(), user.getEmail(), user.getPhone(),
-                    user.getAddress(), List.of("name"));
-        }
-    }
-
-    @Transactional(readOnly = true)
     public List<UserOutput> list() {
         return users.findAll().stream().map(UserOutput::from).toList();
     }
