@@ -105,3 +105,8 @@ A V8 permite ao superusuário excluir contas com confirmação do nome de usuár
 
 O desafio expira em 30 minutos. São permitidos até quatro envios separados por pelo menos 60 segundos e até cinco tentativas de código. Os limites usam a conexão registrada pelo servidor, sem confiar em cabeçalhos encaminhados. O e-mail substitui o código no reenvio. O [Twilio Verify](https://www.twilio.com/docs/verify/api/verification-check) pode manter o mesmo SMS durante a validade da verificação.
 
+
+
+## Docker
+
+Consulte o [guia de Docker](docs/docker-producao.md) para configurar o Compose, testar localmente e preparar o reaproveitamento do volume MySQL.
