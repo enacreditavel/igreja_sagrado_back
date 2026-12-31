@@ -54,7 +54,7 @@ class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/registration/organizations",
-                                "/api/auth/registration/options", "/api/v1/calendar/public/events").permitAll()
+                                "/api/auth/registration/options", "/api/v1/calendar/public/events", "/api/liturgia-diaria").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/registration",
                                 "/api/auth/login/verification/*/send", "/api/auth/login/verification/*/resend",
                                 "/api/auth/login/verification/*/verify").permitAll()
