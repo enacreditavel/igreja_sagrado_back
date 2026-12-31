@@ -1,0 +1,14 @@
+**
+!pom.xml
+!src/
+!src/main/
+!src/main/**
+**/.env*
+**/*.pem
+**/*.key
+**/*.pfx
+**/*.jks
+**/*.dpapi
+**/*.mv.db
+**/*.trace.db
+**/*.log
